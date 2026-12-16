@@ -34,3 +34,23 @@ fi
 cp mongo.repo /etc/apt/sources.list.d/ &>> $LOGFILE #--for ubuntu and debian
 
 VALIDATE $? "Copied mongo.repo file to /etc/apt/sources.list.d/"  #VALIDATE $1 $2
+
+sudo apt install mongodb-org -y &>> $LOGFILE
+
+VALIDATE $? "Installed MongoDB"  #VALIDATE $1 $2
+
+systemctl enable mongod &>> $LOGFILE
+
+VALIDATE $? "Enabled MongoDB service"  #VALIDATE $1 $2
+
+systemctl start mongod &>> $LOGFILE
+
+VALIDATE $? "Started MongoDB service"  #VALIDATE $1 $2
+
+sed -i 's/127.0.0.1/0.0.0.0/g' /etc/mongod.conf &>> $LOGFILE  #-i is for permanent change in the file, -e is for temporary change in the file.
+
+VALIDATE $? "Updated bindIp in /etc/mongod.conf file(Remote access to MongoDB)"  #VALIDATE $1 $2
+
+systemctl restart mongod &>> $LOGFILE
+
+VALIDATE $? "Restarted MongoDB service"  #VALIDATE $1 $2
