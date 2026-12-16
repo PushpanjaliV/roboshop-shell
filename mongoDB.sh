@@ -39,48 +39,44 @@ apt-get install -y curl gnupg &>> "$LOGFILE"
 VALIDATE $? "Installed prerequisites"
 
 # Add MongoDB signing key
-install -d -m 0755 /etc/apt/keyrings
+mkdir -p /etc/apt/keyrings
 
-curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc \
-| gpg --dearmor --yes -o /etc/apt/keyrings/mongodb-server-8.0.gpg
+curl -fsSL https://pgp.mongodb.com/server-8.0.asc | gpg --dearmor --yes -o /etc/apt/keyrings/mongodb-server-8.0.gpg
 
 VALIDATE $? "Added MongoDB signing key"
 
 chmod 644 /etc/apt/keyrings/mongodb-server-8.0.gpg
 
 # Add MongoDB repository
-echo "deb [ arch=amd64,arm64 signed-by=/etc/apt/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" \
-> /etc/apt/sources.list.d/mongodb-org-8.0.list
+echo "deb [ arch=amd64 signed-by=/etc/apt/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" > /etc/apt/sources.list.d/mongodb-org-8.0.list
 
 VALIDATE $? "Added MongoDB repository"
 
-# Install MongoDB
+# Update package list
 apt-get update &>> "$LOGFILE"
 VALIDATE $? "Updated package list"
 
+# Install MongoDB
 apt-get install -y mongodb-org &>> "$LOGFILE"
 VALIDATE $? "Installed MongoDB"
 
-# Enable and start MongoDB
+# Enable MongoDB service
 systemctl enable mongod &>> "$LOGFILE"
 VALIDATE $? "Enabled MongoDB service"
 
+# Start MongoDB service
 systemctl start mongod &>> "$LOGFILE"
 VALIDATE $? "Started MongoDB service"
 
-# Verify configuration file
+# Check configuration file
 if [ ! -f /etc/mongod.conf ]
 then
     echo -e "$R MongoDB configuration file not found $N"
     exit 1
 fi
 
-# Configure MongoDB bind IP
-sed -i 's/127.0.0.1/0.0.0.0/g' /etc/mongod.conf &>> "$LOGFILE"
-VALIDATE $? "Updated MongoDB bindIp"
-
-# Restart MongoDB
-systemctl restart mongod &>> "$LOGFILE"
-VALIDATE $? "Restarted MongoDB service"
+# Configure MongoDB
+# Keep localhost binding for now.
+# We will configure remote access later.
 
 echo -e "$G MongoDB installation completed successfully $N"
