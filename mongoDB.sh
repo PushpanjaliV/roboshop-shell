@@ -1,3 +1,4 @@
+
 #!/bin/bash
 
 ID=$(id -u)
@@ -8,12 +9,12 @@ N="\e[0m"
 Y="\e[33m"
 
 TIMESTAMP=$(date +%F-%H-%M-%S)
-LOGFILE="/tmp/$0-$TIMESTAMP.log"
+LOGFILE="/tmp/$(basename "$0")-$TIMESTAMP.log"
 
-echo "Script started execution at: $TIMESTAMP" &>> $LOGFILE
+echo "Script started execution at: $TIMESTAMP" &>> "$LOGFILE"
 
-VALIDATE(){
-    if([ $1 -eq 0 ])
+VALIDATE() {
+    if [ "$1" -eq 0 ]
     then
         echo -e "$G $2...Successfully $N"
     else
@@ -22,36 +23,64 @@ VALIDATE(){
     fi
 }
 
-if([ $ID -ne 0 ])
+if [ "$ID" -ne 0 ]
 then
-    echo -e "$R ERROR:Please run this script as root or with sudo $N"
-    exit 1 #if we get error exit with error code 1, we need to give the num other than 0
+    echo -e "$R ERROR: Please run this script as root or with sudo $N"
+    exit 1
 else
     echo -e "$G You are root user $N"
 fi
 
-#cp mongo.repo /etc/yum.repos.d/ ---for centos and redhat
-cp mongo.repo /etc/apt/sources.list.d/ &>> $LOGFILE #--for ubuntu and debian
+# Install prerequisites
+apt-get update &>> "$LOGFILE"
+VALIDATE $? "Updated APT packages"
 
-VALIDATE $? "Copied mongo.repo file to /etc/apt/sources.list.d/"  #VALIDATE $1 $2
+apt-get install -y curl gnupg &>> "$LOGFILE"
+VALIDATE $? "Installed prerequisites"
 
-sudo apt update
-sudo apt install mongodb-org -y &>> $LOGFILE
+# Add MongoDB signing key
+install -d -m 0755 /etc/apt/keyrings
 
-VALIDATE $? "Installed MongoDB"  #VALIDATE $1 $2
+curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc \
+| gpg --dearmor --yes -o /etc/apt/keyrings/mongodb-server-8.0.gpg
 
-systemctl enable mongod &>> $LOGFILE
+VALIDATE $? "Added MongoDB signing key"
 
-VALIDATE $? "Enabled MongoDB service"  #VALIDATE $1 $2
+chmod 644 /etc/apt/keyrings/mongodb-server-8.0.gpg
 
-systemctl start mongod &>> $LOGFILE
+# Add MongoDB repository
+echo "deb [ arch=amd64,arm64 signed-by=/etc/apt/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" \
+> /etc/apt/sources.list.d/mongodb-org-8.0.list
 
-VALIDATE $? "Started MongoDB service"  #VALIDATE $1 $2
+VALIDATE $? "Added MongoDB repository"
 
-sed -i 's/127.0.0.1/0.0.0.0/g' /etc/mongod.conf &>> $LOGFILE  #-i is for permanent change in the file, -e is for temporary change in the file.
+# Install MongoDB
+apt-get update &>> "$LOGFILE"
+VALIDATE $? "Updated package list"
 
-VALIDATE $? "Updated bindIp in /etc/mongod.conf file(Remote access to MongoDB)"  #VALIDATE $1 $2
+apt-get install -y mongodb-org &>> "$LOGFILE"
+VALIDATE $? "Installed MongoDB"
 
-systemctl restart mongod &>> $LOGFILE
+# Enable and start MongoDB
+systemctl enable mongod &>> "$LOGFILE"
+VALIDATE $? "Enabled MongoDB service"
 
-VALIDATE $? "Restarted MongoDB service"  #VALIDATE $1 $2
+systemctl start mongod &>> "$LOGFILE"
+VALIDATE $? "Started MongoDB service"
+
+# Verify configuration file
+if [ ! -f /etc/mongod.conf ]
+then
+    echo -e "$R MongoDB configuration file not found $N"
+    exit 1
+fi
+
+# Configure MongoDB bind IP
+sed -i 's/127.0.0.1/0.0.0.0/g' /etc/mongod.conf &>> "$LOGFILE"
+VALIDATE $? "Updated MongoDB bindIp"
+
+# Restart MongoDB
+systemctl restart mongod &>> "$LOGFILE"
+VALIDATE $? "Restarted MongoDB service"
+
+echo -e "$G MongoDB installation completed successfully $N"
