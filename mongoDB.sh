@@ -35,6 +35,7 @@ cp mongo.repo /etc/apt/sources.list.d/ &>> $LOGFILE #--for ubuntu and debian
 
 VALIDATE $? "Copied mongo.repo file to /etc/apt/sources.list.d/"  #VALIDATE $1 $2
 
+sudo apt update
 sudo apt install mongodb-org -y &>> $LOGFILE
 
 VALIDATE $? "Installed MongoDB"  #VALIDATE $1 $2
