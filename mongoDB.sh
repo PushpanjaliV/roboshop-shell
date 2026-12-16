@@ -55,3 +55,5 @@ VALIDATE $? "Updated bindIp in /etc/mongod.conf file(Remote access to MongoDB)" 
 systemctl restart mongod &>> $LOGFILE
 
 VALIDATE $? "Restarted MongoDB service"  #VALIDATE $1 $2
+
+#use this command to run this script: sudo bash mongoDB.sh  #bash is used to run the script and mongoDB.sh is the script name
