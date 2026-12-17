@@ -42,10 +42,10 @@ VALIDATE $? "Downloaded NodeJS 18.x repo"  #VALIDATE $1 $2
 sudo apt install nodejs -y &>> $LOGFILE
 VALIDATE $? "Installed NodeJS"  #VALIDATE $1 $2
 
-id roboshop &>> "$LOGFILE"
+id roboshop &>> "$LOGFILE"  #if roboshop user already exists, it will give exit code 0, if it doesn't exist, it will give exit code 1.
 if [ $? -ne 0 ]
 then
-    sudo useradd roboshop &>> "$LOGFILE"
+    sudo useradd roboshop &>> "$LOGFILE"  #if exit code is not equal to 0, then create roboshop user, if it already exists, it will give exit code 0.
     VALIDATE $? "Created roboshop user"
 else
     echo -e "$Y roboshop user already exists. SKIPPING $N"
