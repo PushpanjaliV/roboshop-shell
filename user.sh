@@ -52,7 +52,6 @@ else
 fi
 VALIDATE $? "Created roboshop user"  #VALIDATE $1 $2
 
-
 # -d checks whether a directory exists.
 # ! -d means the directory does not exist.
 # If it doesn't exist, create it.
