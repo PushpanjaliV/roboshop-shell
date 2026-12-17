@@ -42,11 +42,34 @@ VALIDATE $? "Downloaded NodeJS 18.x repo"  #VALIDATE $1 $2
 sudo apt install nodejs -y &>> $LOGFILE
 VALIDATE $? "Installed NodeJS"  #VALIDATE $1 $2
 
-sudo useradd roboshop &>> $LOGFILE
+id roboshop &>> "$LOGFILE"
+if [ $? -ne 0 ]
+then
+    sudo useradd roboshop &>> "$LOGFILE"
+    VALIDATE $? "Created roboshop user"
+else
+    echo -e "$Y roboshop user already exists. SKIPPING $N"
+fi
 VALIDATE $? "Created roboshop user"  #VALIDATE $1 $2
 
-sudo mkdir /app &>> $LOGFILE
+
+# -d checks whether a directory exists.
+# ! -d means the directory does not exist.
+# If it doesn't exist, create it.
+# Otherwise, skip creation.
+if [ ! -d /app ]
+then
+    mkdir /app &>> "$LOGFILE"
+    VALIDATE $? "Created /app directory"
+else
+    echo -e "$Y /app directory already exists. SKIPPING $N"
+fi
 VALIDATE $? "Created /app directory"  #VALIDATE $1 $2
+#I can also use mkdir -p /app command to create /app directory, if it already exists, it will not give any error.
+#mkdir -p /app
+#mkdir /app –> Creates /app. If it already exists, you'll get an error.
+#mkdir -p /app –> Creates /app only if it doesn't exist. If it already exists, no error.
+
 
 sudo curl -o /tmp/catalogue.zip https://roboshop-builds.s3.amazonaws.com/catalogue.zip &>> $LOGFILE
 VALIDATE $? "Downloaded catalogue.zip file"  #VALIDATE $1 $2
@@ -57,7 +80,7 @@ VALIDATE $? "Changed directory to /app"  #VALIDATE $1 $2
 sudo apt install unzip -y &>> $LOGFILE
 VALIDATE $? "Installed unzip"  #VALIDATE $1 $2
 
-sudo unzip /tmp/catalogue.zip &>> $LOGFILE
+sudo unzip -o /tmp/catalogue.zip &>> $LOGFILE  #-o will overwrite if there is already file is present
 VALIDATE $? "Unzipped catalogue.zip file"  #VALIDATE $1 $2
 
 sudo npm install &>> $LOGFILE
